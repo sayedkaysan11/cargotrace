@@ -21,24 +21,45 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 ## CargoTrace News
 
-The News page imports international logistics headlines from the configured BBC,
-Al Jazeera, and Google News RSS feeds. Google News queries also cover Reuters and
-CNN coverage. Articles are stored as linked headlines and metadata, deduplicated,
-and refreshed every two minutes by Laravel's scheduler; the page polls for newly
-imported items every two minutes and supports cursor-based infinite scrolling.
+The News page imports linked headlines and metadata from BBC News, Al Jazeera,
+Google News searches (including Reuters and CNN coverage), gCaptain, Splash 247,
+and Logistics Viewpoints RSS feeds. Laravel's scheduler checks RSS feeds every
+two minutes, stores and deduplicates results, and the authenticated page supports
+server-filtered search, cursor-based infinite scrolling, and dynamic refresh.
+Reuters and CNN are currently reached through Google News search feeds, not
+through a claimed official publisher RSS endpoint.
+
+Optional GNews, NewsData.io, NewsAPI, and The Guardian Open Platform integrations
+are disabled by default. To enable one, obtain a key under that provider's
+current terms, set its `*_ENABLED=true` flag and API key in `.env`, then clear
+Laravel's config cache. API checks are rate-limited to at most once per hour by
+default; the scheduler's two-minute interval applies to RSS. Free/developer
+plans have different quotas and production/commercial-use restrictions; review
+plan details checked on 9 November 2026 include [GNews Free](https://gnews.io/pricing)
+at 100 requests/day (10 articles/request, delayed by 12 hours),
+[NewsData.io Free](https://newsdata.io/pricing) at 200 credits/day (12-hour
+delay), and [Guardian Developer](https://open-platform.theguardian.com/access/)
+at 500 calls/day (non-commercial). [NewsAPI Developer](https://newsapi.org/pricing)
+is restricted to development/testing and is not permitted in staging or
+production. These plans/terms can change; confirm current quotas and get any
+required commercial approval before enabling a provider in production.
+API keys are only used by backend sync jobs and are never exposed to the News
+page. Missing API keys do not affect RSS.
 
 Run `php artisan migrate` before starting the application. The local
 `composer run dev` command starts the web server, queue worker, Vite, and scheduler
 worker together. Pail is not included because it requires the `pcntl` PHP extension,
 which is unavailable in standard Windows PHP builds; local logs are written to
 `storage/logs`. In production, configure Laravel's scheduler to run
-`php artisan schedule:run` once per minute. You can run `php artisan news:sync`
-for an immediate fetch and to see per-feed failures.
+`php artisan schedule:run` once per minute and keep a Laravel queue worker
+running for scheduled sync jobs. You can run `php artisan news:sync` for an
+immediate fetch and to see per-source failures.
 
 Feeds and their terms can change. Google News RSS is restricted to personal,
-non-commercial use; commercial deployments must replace it with a properly
-licensed news API/feed. Publisher names and article links are retained so readers
-can open the original reporting.
+non-commercial use; commercial deployments must disable those feeds and use
+properly licensed publisher feeds or API plans. Publisher names, headline
+metadata, and original article links are retained; article content is not
+scraped for republication.
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 

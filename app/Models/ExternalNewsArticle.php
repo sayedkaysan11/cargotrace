@@ -35,6 +35,11 @@ class ExternalNewsArticle extends Model
 
     public function image(): ?string
     {
+        if (! $this->image_url || filter_var($this->image_url, FILTER_VALIDATE_URL) === false
+            || strtolower((string) parse_url($this->image_url, PHP_URL_SCHEME)) !== 'https') {
+            return null;
+        }
+
         return $this->image_url;
     }
 }

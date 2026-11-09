@@ -9,6 +9,7 @@ use App\Enums\TrackingEventType;
 use App\Enums\UserRole;
 use App\Models\Carrier;
 use App\Models\ExternalNewsArticle;
+use App\Models\ExternalNewsSource;
 use App\Models\Location;
 use App\Models\Shipment;
 use App\Models\ShipmentException;
@@ -16,12 +17,14 @@ use App\Models\TrackingEvent;
 use App\Models\User;
 use App\Services\ShipmentService;
 use App\Services\TrackingService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -261,9 +264,10 @@ class PortalController extends Controller
 
     public function news(Request $request): View
     {
-        $articles = ExternalNewsArticle::query()
-            ->latestPublished()
-            ->cursorPaginate(config('news.page_size'));
+        $filters = $this->validatedNewsFilters($request);
+        $articles = $this->filteredNewsArticles($filters)
+            ->cursorPaginate(config('news.page_size'))
+            ->appends($filters);
 
         $events = TrackingEvent::query()
             ->whereHas('shipment', fn ($query) => $query->visibleTo($request->user()))
@@ -273,6 +277,7 @@ class PortalController extends Controller
 
         $lastUpdatedAt = cache()->get('news_last_sync_at');
         $successfulFeeds = cache()->get('news_last_sync_sources', []);
+        $sources = $this->newsSources();
 
         return view('portal.news', [
             'articles' => $articles,
@@ -281,17 +286,23 @@ class PortalController extends Controller
             'successfulFeeds' => $successfulFeeds,
             'failedFeeds' => cache()->get('news_last_sync_failures', []),
             'latestArticleId' => ExternalNewsArticle::query()->max('id') ?? 0,
+            'filters' => $filters,
+            'categories' => config('news.categories'),
+            'newsSources' => $sources,
+            'articleSources' => ExternalNewsArticle::query()->distinct()->orderBy('source')->pluck('source'),
+            'stats' => $this->newsStatistics($sources),
             'isLive' => $successfulFeeds !== []
                 && $lastUpdatedAt !== null
                 && Carbon::parse($lastUpdatedAt)->greaterThan(now()->subMinutes(5)),
         ]);
     }
 
-    public function newsArticles(): JsonResponse
+    public function newsArticles(Request $request): JsonResponse
     {
-        $articles = ExternalNewsArticle::query()
-            ->latestPublished()
-            ->cursorPaginate(config('news.page_size'));
+        $filters = $this->validatedNewsFilters($request);
+        $articles = $this->filteredNewsArticles($filters)
+            ->cursorPaginate(config('news.page_size'))
+            ->appends($filters);
 
         return response()->json([
             'html' => view('portal.partials.external-news-cards', ['articles' => $articles])->render(),
@@ -304,14 +315,16 @@ class PortalController extends Controller
         $validated = $request->validate([
             'after_id' => ['required', 'integer', 'min:0'],
         ]);
+        $filters = $this->validatedNewsFilters($request);
 
-        $articles = ExternalNewsArticle::query()
+        $articlesQuery = $this->filteredNewsArticles($filters)
+            ->reorder('id')
             ->where('id', '>', $validated['after_id'])
-            ->orderBy('id')
-            ->limit(500)
-            ->get()
-            ->sortByDesc('published_at')
-            ->values();
+            ->limit(100);
+        $articles = $articlesQuery->get();
+        $articles = ($filters['sort'] ?? 'newest') === 'oldest'
+            ? $articles->sortBy('published_at')->values()
+            : $articles->sortByDesc('published_at')->values();
 
         $lastUpdatedAt = cache()->get('news_last_sync_at');
         $successfulFeeds = cache()->get('news_last_sync_sources', []);
@@ -324,6 +337,79 @@ class PortalController extends Controller
             'is_live' => $successfulFeeds !== []
                 && $lastUpdatedAt !== null
                 && Carbon::parse($lastUpdatedAt)->greaterThan(now()->subMinutes(5)),
+            'stats' => $this->newsStatistics($this->newsSources()),
+            'sources' => $this->newsSources(),
+        ]);
+    }
+
+    private function validatedNewsFilters(Request $request): array
+    {
+        return $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable', 'string', Rule::in(config('news.categories'))],
+            'source' => ['nullable', 'string', 'max:120'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'sort' => ['nullable', Rule::in(['newest', 'oldest'])],
+        ]);
+    }
+
+    private function filteredNewsArticles(array $filters): Builder
+    {
+        $query = ExternalNewsArticle::query()
+            ->when($filters['search'] ?? null, function ($query, string $search): void {
+                $term = '%'.addcslashes($search, '\\%_').'%';
+                $query->where(function ($query) use ($term): void {
+                    $query->where('title', 'like', $term)
+                        ->orWhere('summary', 'like', $term);
+                });
+            })
+            ->when($filters['category'] ?? null, fn ($query, string $category) => $query->where('category', $category))
+            ->when($filters['source'] ?? null, fn ($query, string $source) => $query->where('source', $source))
+            ->when($filters['from'] ?? null, fn ($query, string $date) => $query->where('published_at', '>=', Carbon::parse($date)->startOfDay()))
+            ->when($filters['to'] ?? null, fn ($query, string $date) => $query->where('published_at', '<=', Carbon::parse($date)->endOfDay()));
+
+        return ($filters['sort'] ?? 'newest') === 'oldest'
+            ? $query->orderBy('published_at')->orderBy('id')
+            : $query->latestPublished();
+    }
+
+    private function newsSources(): array
+    {
+        $records = ExternalNewsSource::query()->get()->keyBy('name');
+        $definitions = collect(config('news.feeds', []))
+            ->map(fn (array $feed): array => [
+                'name' => $feed['source'],
+                'type' => 'rss',
+                'endpoint' => $feed['url'],
+                'is_active' => ($feed['enabled'] ?? true) === true,
+            ])
+            ->merge(collect(config('news.apis', []))->map(fn (array $api): array => [
+                'name' => $api['name'],
+                'type' => 'api',
+                'endpoint' => $api['url'],
+                'is_active' => ($api['enabled'] ?? false) && filled($api['key'] ?? null),
+            ]));
+
+        return $definitions->map(function (array $definition) use ($records): array {
+            $record = $records->get($definition['name']);
+
+            return [
+                ...$definition,
+                'status' => $definition['is_active'] ? ($record?->status ?? 'pending') : 'not_configured',
+                'last_synced_at' => $record?->last_synced_at,
+                'articles_imported' => $record?->articles_imported ?? 0,
+            ];
+        })->values()->all();
+    }
+
+    private function newsStatistics(array $sources): array
+    {
+        return Cache::remember('news:statistics', now()->addMinute(), fn (): array => [
+            'total' => ExternalNewsArticle::query()->count(),
+            'active_sources' => collect($sources)->where('is_active', true)->count(),
+            'today' => ExternalNewsArticle::query()->whereDate('published_at', today())->count(),
+            'categories' => count(config('news.categories')),
         ]);
     }
 
