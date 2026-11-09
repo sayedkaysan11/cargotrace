@@ -47,6 +47,15 @@ button, select { cursor: pointer; }
 .top-search input::placeholder { color: #7185a6; }
 .top-search button { border: 0; background: none; color: #8fa5c9; font-size: 10px; }
 .top-meta { display: flex; align-items: center; gap: 16px; color: #a7b8d5; font-size: 10px; }
+.dashboard-language { position: relative; display: inline-flex; min-height: 34px; align-items: center; gap: 7px; padding: 0 9px; border: 1px solid #347bff70; border-radius: 9px; background: linear-gradient(135deg,#10264a,#0b1933); color: #c6dcff; box-shadow: inset 0 1px #ffffff0a,0 3px 12px #1265ff16; transition: border-color .16s,background .16s,box-shadow .16s; }
+.dashboard-language:hover, .dashboard-language:focus-within { border-color: #67aaff; background: linear-gradient(135deg,#15335f,#102143); box-shadow: 0 0 0 3px #2874ff20,0 5px 16px #1265ff20; }
+.dashboard-language > svg { width: 15px; height: 15px; flex: 0 0 15px; stroke: #77bdff; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
+.dashboard-language-choice { display: inline-flex; align-items: center; gap: 2px; color: #8fc9ff; }
+.dashboard-language-choice select { max-width: 34px; padding: 0; border: 0; outline: 0; background: transparent; color: #a8d7ff; font-size: 10px; font-weight: 750; appearance: none; cursor: pointer; }
+.dashboard-language-choice option { background: #0b1933; color: #dce8f8; }
+.dashboard-language-choice > span { color: #8fc9ff; font-size: 12px; line-height: 1; pointer-events: none; }
+.header-profile { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; outline-offset: 3px; }
+.header-profile:hover .avatar, .header-profile:focus-visible .avatar { border-color: #5da2ff; background: #245caa; box-shadow: 0 0 0 3px #2874ff25; }
 .live { display: inline-flex; align-items: center; gap: 6px; color: var(--green); }
 .live::before { width: 7px; height: 7px; border-radius: 50%; background: currentColor; content: ""; box-shadow: 0 0 12px currentColor; }
 .content { max-width: 1500px; margin: 0 auto; padding-top: 20px; }
@@ -304,6 +313,8 @@ textarea.form-control { min-height: 85px; resize: vertical; }
     .main { margin-left: 0; padding: 0 12px 76px; }
     .topbar { min-height: 55px; }
     .top-meta .timestamp, .top-meta .avatar { display: none; }
+    .top-meta .header-profile, .top-meta .header-profile .avatar { display: inline-flex; }
+    .dashboard-language { min-height: 32px; gap: 6px; padding: 0 7px; }
     .top-search { width: 100%; }
     .content { padding-top: 15px; }
     .page-heading { align-items: flex-start; }

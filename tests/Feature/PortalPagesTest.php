@@ -49,6 +49,21 @@ class PortalPagesTest extends TestCase
         $this->get('/news/'.$shipment->trackingEvents()->first()->id)->assertOk();
     }
 
+    public function test_language_selector_and_header_profile_are_available_across_portal_pages(): void
+    {
+        $this->actingAs($this->makeUser(UserRole::Customer));
+
+        foreach (['/dashboard', '/news', '/settings'] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('id="dashboard-language"', false)
+                ->assertSee('aria-label="Change language"', false)
+                ->assertSee('value="en">EN', false)
+                ->assertSee('value="id">ID', false)
+                ->assertSee('class="header-profile" href="'.route('settings.index').'"', false);
+        }
+    }
+
     public function test_admin_user_directory_is_forbidden_to_non_admins(): void
     {
         $this->actingAs($this->makeUser(UserRole::Operator))

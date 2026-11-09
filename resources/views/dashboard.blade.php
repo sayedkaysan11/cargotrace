@@ -321,7 +321,6 @@
         (() => {
             const search = document.getElementById('dashboard-search-input');
             const clock = document.getElementById('dashboard-clock');
-            const language = document.getElementById('dashboard-language');
             const newsPanel = document.getElementById('dashboard-live-news');
             const newsList = document.getElementById('dashboard-news-list');
             const newsLive = document.getElementById('dashboard-news-live');
@@ -351,25 +350,6 @@
             };
             updateClock();
             window.setInterval(updateClock, 1000);
-
-            language.addEventListener('change', () => {
-                document.documentElement.lang = language.value === 'id' ? 'id' : 'en';
-                document.querySelectorAll('[data-en][data-id]').forEach((element) => {
-                    element.innerHTML = element.dataset[language.value === 'id' ? 'id' : 'en'];
-                });
-                try {
-                    localStorage.setItem('cargotrace-dashboard-language', language.value);
-                } catch (error) {
-                    console.error('Could not save dashboard language preference.', error);
-                }
-            });
-            try {
-                language.value = localStorage.getItem('cargotrace-dashboard-language') === 'id' ? 'id' : 'en';
-            } catch (error) {
-                language.value = 'en';
-                console.error('Could not load dashboard language preference.', error);
-            }
-            language.dispatchEvent(new Event('change'));
 
             const svgElement = (name, attributes = {}) => {
                 const element = document.createElementNS(svgNamespace, name);

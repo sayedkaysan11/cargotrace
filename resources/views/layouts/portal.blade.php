@@ -65,12 +65,10 @@
                         <span aria-hidden="true">♧</span>
                         @if ($openExceptionCount > 0)<b>{{ $openExceptionCount > 99 ? '99+' : $openExceptionCount }}</b>@endif
                     </a>
-                    <label class="dashboard-language" aria-label="Dashboard language">
-                        <span aria-hidden="true">◎</span>
-                        <select id="dashboard-language"><option value="en">EN</option><option value="id">ID</option></select>
-                        <span aria-hidden="true">⌄</span>
-                    </label>
-                    <span class="avatar dashboard-header-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                    @include('portal.partials.language-selector')
+                    <a class="header-profile" href="{{ route('settings.index') }}" aria-label="Buka profil {{ auth()->user()->name }}" title="Profil dan pengaturan akun">
+                        <span class="avatar dashboard-header-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                    </a>
                 </div>
             @else
                 <form class="top-search" method="GET" action="{{ route('shipments.index') }}">
@@ -78,7 +76,14 @@
                     <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari shipment, tracking number..." aria-label="Cari shipment">
                     <button type="submit">Cari</button>
                 </form>
-                <div class="top-meta"><span class="live">Aktif</span><span class="timestamp">{{ now()->format('d M Y · H:i') }}</span><span>◎ &nbsp; ID</span><span class="avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span></div>
+                <div class="top-meta">
+                    <span class="live">Aktif</span>
+                    <span class="timestamp">{{ now()->format('d M Y · H:i') }}</span>
+                    @include('portal.partials.language-selector')
+                    <a class="header-profile" href="{{ route('settings.index') }}" aria-label="Buka profil {{ auth()->user()->name }}" title="Profil dan pengaturan akun">
+                        <span class="avatar dashboard-header-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                    </a>
+                </div>
             @endif
         </header>
         <div class="content">
@@ -93,6 +98,42 @@
     <a class="{{ request()->routeIs('map') ? 'active' : '' }}" href="{{ route('map') }}"><span>◈</span>Map</a>
     <a class="{{ request()->routeIs('settings.*') ? 'active' : '' }}" href="{{ route('settings.index') }}"><span>⚙</span>Settings</a>
 </nav>
+<script>
+    (() => {
+        const language = document.getElementById('dashboard-language');
+        if (!language) return;
+
+        const applyLanguage = () => {
+            const locale = language.value === 'id' ? 'id' : 'en';
+            document.documentElement.lang = locale;
+            language.setAttribute('aria-label', locale === 'id' ? 'Ganti bahasa' : 'Change language');
+            document.querySelectorAll('[data-en][data-id]').forEach((element) => {
+                element.innerHTML = element.dataset[locale];
+            });
+        };
+
+        language.addEventListener('change', () => {
+            applyLanguage();
+            try {
+                localStorage.setItem('cargotrace-language', language.value);
+                localStorage.setItem('cargotrace-dashboard-language', language.value);
+            } catch (error) {
+                console.error('Could not save language preference.', error);
+            }
+        });
+
+        try {
+            const preference = localStorage.getItem('cargotrace-language')
+                || localStorage.getItem('cargotrace-dashboard-language');
+            language.value = preference === 'id' ? 'id' : 'en';
+        } catch (error) {
+            language.value = 'en';
+            console.error('Could not load language preference.', error);
+        }
+
+        applyLanguage();
+    })();
+</script>
 @stack('scripts')
 </body>
 </html>
