@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\WebAuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:admin,operator')
         ->name('shipments.store');
     Route::get('/shipments/{shipment}', [PortalController::class, 'showShipment'])->name('shipments.show');
+    Route::get('/shipments/{shipment}/delay-prediction', [PortalController::class, 'delayPrediction'])->name('shipments.delay-prediction');
+    Route::post('/shipments/{shipment}/invoices', [InvoiceController::class, 'store'])
+        ->middleware('role:admin,operator')
+        ->name('invoices.store');
     Route::put('/shipments/{shipment}', [PortalController::class, 'updateShipment'])
         ->middleware('role:admin,operator')
         ->name('shipments.update');
@@ -34,6 +39,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:admin,operator')
         ->name('shipments.tracking-events.store');
     Route::get('/tracking/{shipment}', [PortalController::class, 'showShipment'])->name('tracking.show');
+    Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+    Route::post('/invoices/{invoice}/simulate-payment', [InvoiceController::class, 'simulatePayment'])
+        ->middleware('throttle:10,1')
+        ->name('invoices.simulate-payment');
 
     Route::get('/map', [PortalController::class, 'map'])->name('map');
     Route::get('/exceptions', [PortalController::class, 'exceptions'])->name('exceptions.index');

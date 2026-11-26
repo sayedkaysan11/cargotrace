@@ -85,7 +85,7 @@
                     <div><h3 id="shipping-estimate-title">Estimasi biaya indikatif</h3><p>Perkiraan umum untuk membantu perencanaan, bukan penawaran carrier.</p></div>
                     <label class="form-group shipping-estimate-mode" for="estimate-mode">
                         <span class="form-help">Moda perhitungan</span>
-                        <select class="form-control" id="estimate-mode">
+                        <select class="form-control" id="estimate-mode" name="shipping_mode">
                             <option value="air">Udara · berat volumetrik</option>
                             <option value="sea">Laut · LCL / volume</option>
                         </select>

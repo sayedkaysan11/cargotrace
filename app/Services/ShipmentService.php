@@ -13,13 +13,17 @@ use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /** Create / edit / cancel / delete shipments. Moving a shipment forward is TrackingService's job. */
 class ShipmentService
 {
     private const EDITABLE = ['carrier_id', 'cargo_type', 'expected_departure_at', 'expected_arrival_at'];
 
-    public function __construct(private readonly EtaService $eta)
+    public function __construct(
+        private readonly EtaService $eta,
+        private readonly CurrencyRateService $currencyRates,
+    )
     {
     }
 
@@ -39,6 +43,7 @@ class ShipmentService
                 'destination_location_id' => $data['destination_location_id'],
                 'created_by' => $actor->id,
                 'cargo_type' => $data['cargo_type'],
+                'shipping_mode' => $data['shipping_mode'] ?? 'air',
                 'total_weight_kg' => round(array_sum(array_column($items, 'weight_kg')), 2),
                 'total_volume_cbm' => round(array_sum(array_column($items, 'volume_cbm')), 2),
                 'current_status' => ShipmentStatus::Created,
@@ -54,6 +59,15 @@ class ShipmentService
             foreach ($items as $item) {
                 $shipment->items()->create(Arr::only($item, ['description', 'hs_code', 'quantity', 'weight_kg', 'volume_cbm']));
             }
+
+            $shipment->load('items');
+            try {
+                $usdIdrRate = (float) $this->currencyRates->rates()['rates']['IDR'];
+            } catch (Throwable) {
+                $usdIdrRate = (float) config('billing.usd_idr_estimate', 16000);
+            }
+            $shipment->estimated_shipping_cost_idr = $shipment->estimatedInvoiceAmountIdr($usdIdrRate);
+            $shipment->save();
 
             $origin = Location::find($data['origin_location_id']);
             TrackingEvent::create([

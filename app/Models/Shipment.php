@@ -19,6 +19,7 @@ class Shipment extends Model
         'shipment_number', 'scenario', 'customer_id', 'carrier_id',
         'origin_location_id', 'destination_location_id', 'created_by',
         'cargo_type', 'total_weight_kg', 'total_volume_cbm', 'current_status',
+        'shipping_mode', 'estimated_shipping_cost_idr',
         'expected_departure_at', 'expected_arrival_at', 'estimated_arrival_at',
         'actual_departure_at', 'actual_arrival_at',
         'is_delayed', 'delay_minutes', 'delay_severity',
@@ -36,7 +37,24 @@ class Shipment extends Model
             'actual_arrival_at' => 'datetime',
             'is_delayed' => 'boolean',
             'delay_minutes' => 'integer',
+            'estimated_shipping_cost_idr' => 'integer',
         ];
+    }
+
+    public function estimatedInvoiceAmountIdr(?float $usdIdrRate = null): int
+    {
+        if ($this->estimated_shipping_cost_idr > 0) {
+            return (int) $this->estimated_shipping_cost_idr;
+        }
+
+        $mode = $this->shipping_mode === 'sea' ? 'sea' : 'air';
+        $units = $mode === 'sea'
+            ? max((float) $this->total_volume_cbm, (float) $this->total_weight_kg / 1000, 1)
+            : max((float) $this->total_weight_kg, (float) $this->total_volume_cbm * 167, 1);
+        $midRateUsd = $mode === 'sea' ? 175 : 3.5;
+        $scenarioFactor = ['A' => 1, 'B' => 1.35, 'C' => 1.5][$this->scenario] ?? 1;
+
+        return (int) round($units * $midRateUsd * $scenarioFactor * ($usdIdrRate ?? config('billing.usd_idr_estimate', 16000)));
     }
 
     public function delayThresholdHours(): int
@@ -91,6 +109,11 @@ class Shipment extends Model
     public function exceptions(): HasMany
     {
         return $this->hasMany(ShipmentException::class);
+    }
+
+    public function invoice(): HasOne
+    {
+        return $this->hasOne(Invoice::class);
     }
 
     /** Server-side authorization scope: customers only see their own shipments. */

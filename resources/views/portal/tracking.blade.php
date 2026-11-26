@@ -24,6 +24,38 @@
         <article class="stat-card"><small>Estimasi tiba</small><strong style="font-size:13px">{{ ($shipment->estimated_arrival_at ?? $shipment->expected_arrival_at)?->format('d M Y') ?? '—' }}<span class="secondary-text">{{ ($shipment->estimated_arrival_at ?? $shipment->expected_arrival_at)?->format('H:i') }}</span></strong></article>
     </section>
 
+    @if (! $shipment->current_status->isTerminal())
+        <section class="panel delay-prediction" id="delay-prediction"
+            data-endpoint="{{ route('shipments.delay-prediction', $shipment) }}"
+            data-destination-lat="{{ $shipment->destination?->latitude }}"
+            data-destination-lng="{{ $shipment->destination?->longitude }}"
+            data-eta="{{ ($shipment->estimated_arrival_at ?? $shipment->expected_arrival_at)?->toIso8601String() }}"
+            data-city="{{ $shipment->destination?->city }}"
+            aria-busy="true" style="margin-top:13px">
+            <div class="delay-prediction-heading">
+                <div><span class="prediction-kicker">EARLY WARNING · MODEL EKSPERIMENTAL</span><h2>Prediksi keterlambatan</h2><p>Model belajar dari shipment selesai dan menyesuaikan estimasi dengan prakiraan cuaca tujuan.</p></div>
+                <span class="prediction-badge" id="prediction-badge">MENGHITUNG</span>
+            </div>
+            <div class="delay-prediction-content">
+                <div class="prediction-score-block">
+                    <strong id="prediction-probability">—</strong>
+                    <span>peluang tiba melewati ETA</span>
+                    <div class="prediction-meter" role="progressbar" aria-label="Risiko keterlambatan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="prediction-meter-fill"></span></div>
+                    <small id="prediction-confidence">Menyiapkan model dari riwayat pengiriman…</small>
+                </div>
+                <div class="prediction-details" id="prediction-details" aria-live="polite">
+                    <article><span>Cuaca tujuan</span><strong id="prediction-weather">Memuat prakiraan…</strong><small id="prediction-weather-detail">Open-Meteo · horizon 7 hari</small></article>
+                    <article><span>Riwayat rute</span><strong id="prediction-history">Menghitung…</strong><small id="prediction-sample-count">Shipment selesai</small></article>
+                    <article><span>Perkiraan durasi jika terlambat</span><strong id="prediction-delay-days">—</strong><small>Berdasarkan rata-rata keterlambatan aktual</small></article>
+                    <p class="prediction-action" id="prediction-action">Prediksi sedang dihitung.</p>
+                </div>
+            </div>
+            <div class="prediction-footnote" id="prediction-footnote">Model logistic regression memakai scenario rute, durasi rencana, dan berat kargo. Cuaca adalah penyesuaian langsung, belum menjadi fitur pelatihan historis.</div>
+        </section>
+    @endif
+
+    @include('portal.partials.invoice-panel', ['shipment' => $shipment])
+
     <div class="grid-two">
         <section class="panel">
             <div class="panel-head"><h2>Tracking Timeline</h2><span class="text-link">{{ $shipment->trackingEvents->count() }} pembaruan</span></div>
@@ -95,3 +127,11 @@
         @endif
     @endif
 @endsection
+
+@push('styles')
+    @vite('resources/css/shipment-prediction.css')
+@endpush
+
+@push('scripts')
+    @vite('resources/js/shipment-delay-prediction.js')
+@endpush

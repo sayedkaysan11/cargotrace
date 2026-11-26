@@ -16,6 +16,7 @@ use App\Models\ShipmentException;
 use App\Models\TrackingEvent;
 use App\Models\User;
 use App\Services\ShipmentService;
+use App\Services\DelayPredictionService;
 use App\Services\TrackingService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -83,6 +84,7 @@ class PortalController extends Controller
             'trackingEvents.location',
             'exceptions',
             'latestLocatedEvent.location',
+            'invoice.issuer',
         ]);
 
         return view('portal.tracking', [
@@ -91,6 +93,14 @@ class PortalController extends Controller
             'locations' => Location::query()->orderBy('city')->get(),
             'manualEventTypes' => TrackingEventType::manualValues(),
         ]);
+    }
+
+    public function delayPrediction(Shipment $shipment, DelayPredictionService $prediction): JsonResponse
+    {
+        $this->authorize('view', $shipment);
+
+        return response()->json($prediction->predict($shipment))
+            ->header('Cache-Control', 'private, max-age=300');
     }
 
     public function createShipment(): View
@@ -113,6 +123,7 @@ class PortalController extends Controller
             'origin_location_id' => ['required', 'integer', 'exists:locations,id', 'different:destination_location_id'],
             'destination_location_id' => ['required', 'integer', 'exists:locations,id'],
             'scenario' => ['nullable', Rule::in(['A', 'B', 'C'])],
+            'shipping_mode' => ['sometimes', Rule::in(['air', 'sea'])],
             'cargo_type' => ['required', 'string', 'max:60'],
             'expected_departure_at' => ['required', 'date'],
             'expected_arrival_at' => ['required', 'date', 'after:expected_departure_at'],
