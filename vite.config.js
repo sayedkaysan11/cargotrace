@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/js/dashboard-map.js',
                 'resources/js/dashboard-globe.js',
                 'resources/js/dashboard-currency.js',
+                'resources/js/dashboard-intelligence.js',
                 'resources/js/shipment-estimator.js',
             ],
             refresh: true,

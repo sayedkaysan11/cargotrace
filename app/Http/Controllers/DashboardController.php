@@ -25,6 +25,21 @@ class DashboardController extends Controller
             ->header('Cache-Control', 'private, max-age=900');
     }
 
+    public function countryNews(Request $request): JsonResponse
+    {
+        $filters = $request->validate(['country' => ['required', 'string', 'min:2', 'max:100']]);
+        $term = '%'.addcslashes($filters['country'], '\\%_').'%';
+        $articles = ExternalNewsArticle::query()
+            ->where('published_at', '>=', now()->subDays(30))
+            ->where(fn ($query) => $query->where('title', 'like', $term)->orWhere('summary', 'like', $term))
+            ->latestPublished()
+            ->limit(50)
+            ->get(['title', 'summary', 'source', 'published_at']);
+
+        return response()->json(['data' => $articles])
+            ->header('Cache-Control', 'private, max-age=300');
+    }
+
     public function mapData(Request $request): JsonResponse
     {
         $filters = $request->validate([

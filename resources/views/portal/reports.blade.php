@@ -19,7 +19,7 @@
             <div class="panel-body">
                 <div class="bar-chart" aria-label="Grafik shipment dibuat per bulan">
                     @foreach ($months as $month)
-                        <div class="bar-column"><strong>{{ $month['count'] }}</strong><i style="height:{{ max(3, (int) round($month['count'] / $maxMonthlyCount * 75)) }}%"></i><span>{{ $month['label'] }}</span></div>
+                        <div class="bar-column"><strong>{{ $month['count'] }}</strong><i style="height:{{ max(3, (int) round($month['count'] / $maxMonthlyCount * 130)) }}px"></i><span>{{ $month['label'] }}</span></div>
                     @endforeach
                 </div>
             </div>

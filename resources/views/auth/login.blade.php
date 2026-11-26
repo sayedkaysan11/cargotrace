@@ -15,21 +15,28 @@
         .brand strong,.brand small { display:block; }
         .brand strong { font-size:15px; }
         .brand small { color:var(--muted); font-size:10px; }
-        .login-content { width:100%; max-width:365px; margin:auto; padding:45px 0; }
+        .login-content { width:100%; max-width:390px; margin:auto; padding:45px 0; }
         .eyebrow { color:#74b8ff; font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
         h1 { margin:10px 0 5px; font-size:30px; letter-spacing:-.7px; }
         .sub { margin:0 0 27px; color:var(--muted); font-size:12px; }
         label { display:block; margin:15px 0 6px; color:#c0cee3; font-size:11px; font-weight:600; }
-        input[type=email],input[type=password] { width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; outline:0; background:#091831; color:var(--text); font-size:12px; }
+        input[type=email],input[type=password] { width:100%; min-height:46px; padding:11px 13px; border:1px solid var(--line); border-radius:9px; outline:0; background:#091831; color:var(--text); font-size:13px; transition:border-color .18s,box-shadow .18s; }
+        input::placeholder { color:#637a9f; }
         input:focus { border-color:#4389ff; box-shadow:0 0 0 3px #2874ff24; }
+        .password-wrap { position:relative; }
+        .password-wrap input { padding-right:66px; }
+        .password-toggle { position:absolute; top:50%; right:8px; width:auto; min-height:30px; margin:0; padding:0 8px; transform:translateY(-50%); border:0; background:transparent; color:#91a5c7; box-shadow:none; font-size:10px; }
+        .password-toggle:hover { color:#fff; filter:none; }
         .remember { display:flex; align-items:center; gap:8px; margin-top:14px; color:#aabbd5; font-size:11px; font-weight:400; }
         .remember input { accent-color:var(--blue); }
-        button { width:100%; min-height:41px; margin-top:21px; border:1px solid var(--blue); border-radius:8px; background:linear-gradient(100deg,#2472ff,#1d59d0); color:#fff; cursor:pointer; font-size:12px; font-weight:700; box-shadow:0 8px 26px #1764f533; }
-        button:hover { filter:brightness(1.1); }
+        button { width:100%; min-height:46px; margin-top:21px; border:1px solid var(--blue); border-radius:9px; background:linear-gradient(100deg,#2472ff,#1d59d0); color:#fff; cursor:pointer; font-size:13px; font-weight:700; box-shadow:0 8px 26px #1764f533; transition:filter .18s,transform .18s,box-shadow .18s; }
+        button:hover { filter:brightness(1.1); box-shadow:0 10px 30px #1764f555; }
+        button:active { transform:translateY(1px); }
+        button:focus-visible,.password-toggle:focus-visible { outline:2px solid #8bc4ff; outline-offset:3px; }
         .error { margin-top:6px; color:#ff9eaa; font-size:10px; }
         .hint { margin-top:20px; padding:10px 11px; border:1px solid #4d70a033; border-radius:8px; background:#102242; color:#a4b8d7; font-size:10px; }
         .hint b { color:#dce8f9; }
-        .footer { color:#7086a8; font-size:9px; }
+        .footer { color:#7086a8; font-size:10px; }
         .visual { position:relative; display:flex; min-height:100vh; flex-direction:column; justify-content:space-between; overflow:hidden; padding:30px clamp(25px,5vw,70px); background:radial-gradient(ellipse at 53% 45%,#102d5c 0,#091a36 45%,#071329 78%); }
         .visual::after { position:absolute; inset:0; background:linear-gradient(90deg,#07132955,transparent 35%),linear-gradient(0deg,#071329,transparent 36%); content:""; pointer-events:none; }
         .visual-top,.visual-copy { position:relative; z-index:1; }
@@ -42,7 +49,8 @@
         .mini-stats strong,.mini-stats small { display:block; }
         .mini-stats strong { font-size:17px; }
         .mini-stats small { margin-top:2px; color:#8ca3c7; font-size:9px; }
-        @media(max-width:850px) { body { grid-template-columns:1fr; } .login-side { min-height:100vh; padding:22px max(22px,calc((100vw - 380px)/2)); border:0; } .visual { display:none; } .login-content { padding:55px 0; } }
+        @media(max-width:850px) { body { grid-template-columns:1fr; } .login-side { min-height:100vh; padding:22px max(22px,calc((100vw - 420px)/2)); border:0; } .visual { display:none; } .login-content { padding:55px 0; } }
+        @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
     </style>
 </head>
 <body>
@@ -59,7 +67,10 @@
         <input id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="username" required autofocus>
         @error('email') <div class="error">{{ $message }}</div> @enderror
         <label for="password">Password</label>
-        <input id="password" type="password" name="password" autocomplete="current-password" required>
+        <div class="password-wrap">
+            <input id="password" type="password" name="password" autocomplete="current-password" required>
+            <button class="password-toggle" type="button" aria-controls="password" aria-pressed="false">Lihat</button>
+        </div>
         @error('password') <div class="error">{{ $message }}</div> @enderror
         <label class="remember"><input type="checkbox" name="remember" value="1"> Ingat saya</label>
         <button type="submit">Masuk ke Dashboard &nbsp; →</button>
@@ -103,5 +114,16 @@
         <div class="mini-stats"><span><strong>Real-time</strong><small>Pembaruan tracking</small></span><span><strong>Global</strong><small>Rute terhubung</small></span><span><strong>Terpercaya</strong><small>Visibilitas shipment</small></span></div>
     </div>
 </section>
+<script>
+    const passwordField = document.getElementById('password');
+    const passwordToggle = document.querySelector('.password-toggle');
+    passwordToggle.addEventListener('click', () => {
+        const reveal = passwordField.type === 'password';
+        passwordField.type = reveal ? 'text' : 'password';
+        passwordToggle.textContent = reveal ? 'Sembunyikan' : 'Lihat';
+        passwordToggle.setAttribute('aria-pressed', String(reveal));
+        passwordField.focus();
+    });
+</script>
 </body>
 </html>

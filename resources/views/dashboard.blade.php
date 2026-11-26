@@ -4,6 +4,22 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v={{ filemtime(public_path('css/dashboard.css')) }}">
+    <style>
+        .intelligence-metrics { display:grid; width:100%; grid-column:1 / -1; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+        .intelligence-metric { min-width:0; padding:13px; border:1px solid var(--line); border-radius:9px; background:#0a1831; }
+        .intelligence-metric span,.intelligence-metric strong,.intelligence-metric small { display:block; }
+        .intelligence-metric span,.intelligence-metric small { color:var(--muted); font-size:10px; }
+        .intelligence-metric strong { margin:5px 0; color:var(--text); font-size:17px; }
+        .intelligence-error { color:#ff9eaa; }
+        .intelligence-controls { display:flex; flex-wrap:wrap; gap:12px; }
+        .intelligence-comparison { width:100%; overflow-x:auto; }
+        .intelligence-comparison table { width:100%; border-collapse:collapse; text-align:left; }
+        .intelligence-comparison th,.intelligence-comparison td { padding:10px 12px; border-bottom:1px solid var(--line); font-size:11px; }
+        .intelligence-comparison th { color:var(--muted); }
+        .intelligence-favorites { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
+        .intelligence-favorites button { cursor:pointer; }
+        @media(max-width:640px) { #country-intelligence .panel-heading { align-items:flex-start; flex-direction:column; } #intelligence-country,#intelligence-compare { width:min(100%,300px); } }
+    </style>
 @endpush
 
 @section('content')
@@ -313,6 +329,26 @@
                 </div>
             </article>
         </section>
+
+        <section class="dashboard-currency-section" aria-label="Country intelligence">
+            <article class="panel currency-converter" id="country-intelligence" data-news-endpoint="{{ route('dashboard.country-news') }}" aria-busy="true">
+                <div class="panel-heading">
+                    <div><span class="heading-kicker">GLOBAL COUNTRY MONITOR</span><h2>Country intelligence</h2></div>
+                    <div class="intelligence-controls">
+                        <label class="currency-field" for="intelligence-country"><span>Choose a country</span><select class="form-control" id="intelligence-country"><option value="ID">Loading countries…</option></select></label>
+                        <label class="currency-field" for="intelligence-compare"><span>Compare with</span><select class="form-control" id="intelligence-compare" disabled><option value="DE">Choose country</option></select></label>
+                    </div>
+                </div>
+                <div class="currency-converter-body" id="intelligence-results" aria-live="polite">
+                    <span>Select a country to load economy and weather indicators.</span>
+                </div>
+                <div class="panel-body">
+                    <div class="intelligence-comparison" id="intelligence-comparison" aria-live="polite">Choose a second country to compare indicators.</div>
+                    <div class="intelligence-favorites" id="intelligence-favorites" aria-label="Saved countries"></div>
+                </div>
+                <div class="currency-footer" id="intelligence-sources" role="status">Loading country data…</div>
+            </article>
+        </section>
     </div>
 @endsection
 
@@ -559,4 +595,5 @@
     @vite('resources/js/dashboard-map.js')
     @vite('resources/js/dashboard-globe.js')
     @vite('resources/js/dashboard-currency.js')
+    @vite('resources/js/dashboard-intelligence.js')
 @endpush
