@@ -653,6 +653,76 @@ class ExternalNewsService
             }
         }
 
+        $markupCandidates = [
+            (string) ($entry->description ?? ''),
+            (string) ($entry->summary ?? ''),
+            (string) ($entry->content ?? ''),
+        ];
+
+        $contentNamespace = $entry->children('http://purl.org/rss/1.0/modules/content/');
+        if (isset($contentNamespace->encoded)) {
+            $markupCandidates[] = (string) $contentNamespace->encoded;
+        }
+
+        $atomNamespace = $entry->children('http://www.w3.org/2005/Atom');
+        if (isset($atomNamespace->content)) {
+            $markupCandidates[] = (string) $atomNamespace->content;
+        }
+
+        $articleUrl = $this->entryUrl($entry);
+        foreach ($markupCandidates as $markup) {
+            $image = $this->imageFromFeedMarkup($markup, $articleUrl);
+            if ($image !== null) {
+                return $image;
+            }
+        }
+
+        return null;
+    }
+
+    private function imageFromFeedMarkup(string $markup, string $articleUrl): ?string
+    {
+        $markup = html_entity_decode($markup, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if (! str_contains($markup, '<')) {
+            return null;
+        }
+
+        $previousErrorSetting = libxml_use_internal_errors(true);
+        $document = new \DOMDocument;
+
+        try {
+            if (! $document->loadHTML('<?xml encoding="UTF-8"><div>'.$markup.'</div>', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
+                return null;
+            }
+
+            $xpath = new \DOMXPath($document);
+            $images = $xpath->query('//img/@src | //img/@data-src | //img/@srcset | //source/@srcset');
+
+            foreach ($images ?: [] as $image) {
+                $url = trim($image->nodeValue ?? '');
+                if (str_contains($url, ',')) {
+                    $url = trim(explode(',', $url, 2)[0]);
+                }
+                if (str_contains($url, ' ')) {
+                    $url = trim(explode(' ', $url, 2)[0]);
+                }
+                $url = html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+                if (str_starts_with($url, '//')) {
+                    $url = 'https:'.$url;
+                } elseif (str_starts_with($url, '/')) {
+                    $url = $this->resolveRedirectUrl($articleUrl, $url);
+                }
+
+                if ($this->isHttpsUrl($url)) {
+                    return $url;
+                }
+            }
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousErrorSetting);
+        }
+
         return null;
     }
 
