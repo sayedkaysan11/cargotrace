@@ -16,6 +16,8 @@ use Throwable;
 
 class ExternalNewsService
 {
+    private const NO_ARTICLE_IMAGE = '__no_article_image__';
+
     private array $recentTitles = [];
 
     private bool $recentTitlesLoaded = false;
@@ -263,16 +265,32 @@ class ExternalNewsService
     {
         $imported = 0;
         foreach ($items as $item) {
-            if ($item['image'] === null && $imageLookups < 8 && $this->needsArticleImage($item)) {
+            $isGoogleNewsArticle = $this->isGoogleNewsArticleUrl($item['url']);
+            $replaceGoogleNewsImage = false;
+
+            // Google News RSS may expose its own branding as an image. Prefer
+            // the original publisher's Open Graph image for these articles.
+            if ($isGoogleNewsArticle) {
+                $item['image'] = null;
+
+                if ($imageLookups < 8) {
+                    $cacheKey = $this->articleImageCacheKey($item['url']);
+                    if (! Cache::has($cacheKey)) {
+                        $imageLookups++;
+                    }
+
+                    $item['image'] = $this->fetchArticleImage($item['url']);
+                    $replaceGoogleNewsImage = true;
+                }
+            } elseif ($item['image'] === null && $imageLookups < 8 && $this->needsArticleImage($item)) {
                 $cacheKey = $this->articleImageCacheKey($item['url']);
                 if (! Cache::has($cacheKey)) {
                     $imageLookups++;
                 }
-
                 $item['image'] = $this->fetchArticleImage($item['url']);
             }
 
-            if ($this->store($item, $source)) {
+            if ($this->store($item, $source, $replaceGoogleNewsImage)) {
                 $imported++;
             }
         }
@@ -377,7 +395,7 @@ class ExternalNewsService
         }
     }
 
-    private function store(array $item, string $fallbackSource): bool
+    private function store(array $item, string $fallbackSource, bool $replaceGoogleNewsImage = false): bool
     {
         $source = Str::limit(trim($item['source']) ?: $fallbackSource, 120, '');
         $normalizedUrl = $this->normalizedUrl($item['url']);
@@ -390,7 +408,9 @@ class ExternalNewsService
 
         $existing ??= $this->similarArticle($item['title']);
         if ($existing) {
-            if (! $existing->image_url && $item['image']) {
+            if ($replaceGoogleNewsImage && $this->isGoogleNewsArticleUrl($existing->article_url)) {
+                $existing->update(['image_url' => $item['image']]);
+            } elseif (! $existing->image_url && $item['image']) {
                 $existing->update(['image_url' => $item['image']]);
             }
 
@@ -489,13 +509,14 @@ class ExternalNewsService
     {
         $cacheKey = $this->articleImageCacheKey($articleUrl);
 
-        return Cache::remember($cacheKey, now()->addMinutes(15), function () use ($articleUrl): ?string {
+        $image = Cache::remember($cacheKey, now()->addMinutes(15), function () use ($articleUrl): string {
             $currentUrl = $articleUrl;
 
             try {
                 for ($redirect = 0; $redirect <= 5; $redirect++) {
-                    if (! $this->isTrustedArticleUrl($currentUrl)) {
-                        return null;
+                    if (! $this->isTrustedArticleUrl($currentUrl)
+                        && ! $this->isGoogleNewsArticleUrl($currentUrl)) {
+                        return self::NO_ARTICLE_IMAGE;
                     }
 
                     $response = Http::withHeaders(['User-Agent' => 'CargoTraceNewsBot/1.0 (+article metadata preview)'])
@@ -506,7 +527,7 @@ class ExternalNewsService
                     if (in_array($response->status(), [301, 302, 303, 307, 308], true)) {
                         $location = trim($response->header('Location'));
                         if ($location === '') {
-                            return null;
+                            return self::NO_ARTICLE_IMAGE;
                         }
 
                         $currentUrl = $this->resolveRedirectUrl($currentUrl, $location);
@@ -515,10 +536,10 @@ class ExternalNewsService
                     }
 
                     if (! $response->successful() || strlen($response->body()) > 2_000_000) {
-                        return null;
+                        return self::NO_ARTICLE_IMAGE;
                     }
 
-                    return $this->extractArticleImage($response->body());
+                    return $this->extractArticleImage($response->body()) ?? self::NO_ARTICLE_IMAGE;
                 }
             } catch (Throwable $exception) {
                 Log::debug('News article image could not be fetched.', [
@@ -527,8 +548,10 @@ class ExternalNewsService
                 ]);
             }
 
-            return null;
+            return self::NO_ARTICLE_IMAGE;
         });
+
+        return $image === self::NO_ARTICLE_IMAGE ? null : $image;
     }
 
     private function articleImageCacheKey(string $articleUrl): string
@@ -602,6 +625,16 @@ class ExternalNewsService
         return false;
     }
 
+    private function isGoogleNewsArticleUrl(string $url): bool
+    {
+        if (! $this->isHttpsUrl($url)) {
+            return false;
+        }
+
+        return strtolower((string) parse_url($url, PHP_URL_HOST)) === 'news.google.com'
+            && str_starts_with((string) parse_url($url, PHP_URL_PATH), '/rss/articles/');
+    }
+
     private function entryUrl(SimpleXMLElement $entry): string
     {
         if (isset($entry->link)) {
@@ -651,76 +684,6 @@ class ExternalNewsService
             if (str_starts_with((string) ($attributes['type'] ?? ''), 'image/') && $this->isHttpsUrl($url)) {
                 return $url;
             }
-        }
-
-        $markupCandidates = [
-            (string) ($entry->description ?? ''),
-            (string) ($entry->summary ?? ''),
-            (string) ($entry->content ?? ''),
-        ];
-
-        $contentNamespace = $entry->children('http://purl.org/rss/1.0/modules/content/');
-        if (isset($contentNamespace->encoded)) {
-            $markupCandidates[] = (string) $contentNamespace->encoded;
-        }
-
-        $atomNamespace = $entry->children('http://www.w3.org/2005/Atom');
-        if (isset($atomNamespace->content)) {
-            $markupCandidates[] = (string) $atomNamespace->content;
-        }
-
-        $articleUrl = $this->entryUrl($entry);
-        foreach ($markupCandidates as $markup) {
-            $image = $this->imageFromFeedMarkup($markup, $articleUrl);
-            if ($image !== null) {
-                return $image;
-            }
-        }
-
-        return null;
-    }
-
-    private function imageFromFeedMarkup(string $markup, string $articleUrl): ?string
-    {
-        $markup = html_entity_decode($markup, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        if (! str_contains($markup, '<')) {
-            return null;
-        }
-
-        $previousErrorSetting = libxml_use_internal_errors(true);
-        $document = new \DOMDocument;
-
-        try {
-            if (! $document->loadHTML('<?xml encoding="UTF-8"><div>'.$markup.'</div>', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
-                return null;
-            }
-
-            $xpath = new \DOMXPath($document);
-            $images = $xpath->query('//img/@src | //img/@data-src | //img/@srcset | //source/@srcset');
-
-            foreach ($images ?: [] as $image) {
-                $url = trim($image->nodeValue ?? '');
-                if (str_contains($url, ',')) {
-                    $url = trim(explode(',', $url, 2)[0]);
-                }
-                if (str_contains($url, ' ')) {
-                    $url = trim(explode(' ', $url, 2)[0]);
-                }
-                $url = html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-                if (str_starts_with($url, '//')) {
-                    $url = 'https:'.$url;
-                } elseif (str_starts_with($url, '/')) {
-                    $url = $this->resolveRedirectUrl($articleUrl, $url);
-                }
-
-                if ($this->isHttpsUrl($url)) {
-                    return $url;
-                }
-            }
-        } finally {
-            libxml_clear_errors();
-            libxml_use_internal_errors($previousErrorSetting);
         }
 
         return null;
