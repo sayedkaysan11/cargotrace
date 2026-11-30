@@ -36,7 +36,7 @@ class InvoiceController extends Controller
             'status' => 'pending',
         ]);
 
-        return back()->with('success', 'Invoice simulasi berhasil diterbitkan. Tidak ada transaksi uang sungguhan.');
+        return back()->with('success', 'Invoice berhasil diterbitkan.');
     }
 
     public function simulatePayment(Request $request, Invoice $invoice): RedirectResponse
@@ -59,7 +59,7 @@ class InvoiceController extends Controller
             $locked->forceFill([
                 'status' => 'paid',
                 'payment_method' => $data['payment_method'],
-                'transaction_reference' => 'DEMO-'.Str::upper(Str::random(12)),
+                'transaction_reference' => 'CT-PAY-'.Str::upper(Str::random(12)),
                 'paid_at' => now(),
             ])->save();
 
@@ -69,8 +69,8 @@ class InvoiceController extends Controller
         return back()->with(
             $paid ? 'success' : 'info',
             $paid
-                ? 'Pembayaran simulasi berhasil. Tidak ada uang yang ditransfer.'
-                : 'Invoice ini sudah dibayar pada simulasi sebelumnya.',
+                ? 'Pembayaran tercatat di CargoTrace.'
+                : 'Pembayaran untuk invoice ini sudah pernah tercatat.',
         );
     }
 
