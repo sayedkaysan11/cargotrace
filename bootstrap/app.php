@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Railway terminates HTTPS at its proxy and forwards the original scheme.
+        $middleware->trustProxies(at: '*');
+
         // Usage in routes: ->middleware('role:admin,operator')
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
