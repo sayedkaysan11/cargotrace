@@ -37,15 +37,12 @@ caches. It does not seed demo users or shipments.
 
 ## Background tasks
 
-The News page's scheduled synchronization requires a scheduler service, and
-queued sync jobs require a worker service. Create two more services from the
-same GitHub repository and set their start commands to:
-
-- Worker: `chmod +x railway/run-worker.sh && ./railway/run-worker.sh`
-- Scheduler: `chmod +x railway/run-cron.sh && ./railway/run-cron.sh`
-
-Give both services the same database, application key, environment, and queue
-variables as the app service. Do not generate public domains for them.
+Create one scheduler service from the same GitHub repository to synchronize
+news every two minutes. Set its start command to
+`chmod +x railway/run-cron.sh && ./railway/run-cron.sh`, and give it the same
+database, application key, and environment variables as the app service. Do
+not generate a public domain for it. The news command runs directly from the
+scheduler, so a separate queue worker is not required for news synchronization.
 
 ## Demo accounts
 
@@ -64,5 +61,5 @@ changed their passwords because it resets them.
 
 Railway usage is billed based on the selected plan and resources. Check the
 current Railway pricing and project usage before deploying additional services.
-The app, PostgreSQL, worker, and scheduler are separate services and can each
-consume resources.
+The app, PostgreSQL, and scheduler are separate services and can each consume
+resources.
