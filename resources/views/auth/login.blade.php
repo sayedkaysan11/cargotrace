@@ -86,26 +86,25 @@
         }
         @media(max-width:850px) {
             body { display:block; overflow-x:hidden; }
-            .brand { margin-top:auto; }
-            .login-side { min-height:100svh; padding:34px max(25px,calc((100vw - 440px)/2)) 22px; border:0; }
+            .login-side { min-height:100svh; min-height:100dvh; padding:clamp(20px,4svh,34px) max(22px,calc((100vw - 440px)/2)) max(16px,env(safe-area-inset-bottom)); border:0; }
             .login-side > :not(.login-waves) { position:relative; }
+            .brand { margin-top:0; }
             .brand-mark { width:52px; height:52px; }
             .field > label { font-size:14px; }
-            .input-wrap input { min-height:50px; font-size:15px; }
-            .submit-button { min-height:54px; font-size:16px; }
+            .input-wrap input { min-height:48px; font-size:16px; }
+            .submit-button { min-height:52px; font-size:16px; }
             .brand strong { font-size:27px; }
             .brand small { font-size:12px; }
             .brand { gap:11px; }
-            .login-content { position:relative!important; inset:auto; width:100%; min-width:0; max-width:440px; align-self:stretch; margin:clamp(32px,6vh,58px) 0 auto; padding:0; transform:none; }
-            .login-content > .field:first-of-type,.login-content > .field + .field { margin-top:18px; }
-            .login-content h1 { margin-bottom:5px; }
-            .login-subtitle { margin-bottom:28px; }
-            .form-options { margin-top:14px; }
-            .submit-button { margin-top:27px; }
-            .login-content h1 { font-size:34px; }
-            .login-subtitle { font-size:14px; }
+            .login-content { position:relative!important; inset:auto; width:100%; min-width:0; max-width:440px; align-self:stretch; margin:clamp(22px,4svh,36px) 0 0; padding:0; transform:none; }
+            .login-content > .field:first-of-type { margin-top:0; }
+            .login-content > .field + .field { margin-top:clamp(12px,2svh,18px); }
+            .login-content h1 { margin-bottom:7px; font-size:clamp(30px,8vw,34px); }
+            .login-subtitle { margin-bottom:clamp(18px,3svh,26px); font-size:clamp(14px,3.8vw,16px); }
+            .form-options { margin-top:12px; }
+            .submit-button { margin-top:18px; }
             .visual { display:none; }
-            .footer { position:relative!important; bottom:auto; left:auto; margin-top:20px; }
+            .footer { position:relative!important; bottom:auto; left:auto; margin-top:clamp(24px,4svh,36px); }
             .input-wrap,.input-wrap input,.submit-button { max-width:100%; }
         }
         @media(max-height:760px) and (min-width:851px) {
@@ -125,16 +124,30 @@
             .footer { margin-top:12px; }
         }
         @media(max-width:850px) and (max-height:760px) {
-            .brand { margin-top:0; }
-            .login-content { margin:24px 0 auto; }
-            .login-subtitle { margin-bottom:18px; }
+            .login-side { padding-top:18px; }
+            .brand-mark { width:44px; height:44px; }
+            .login-content { margin-top:18px; }
+            .login-content h1 { font-size:30px; }
+            .login-subtitle { margin-bottom:16px; }
+            .field > label { margin-bottom:4px; }
+            .input-wrap input { min-height:46px; }
+            .form-options { margin-top:9px; }
             .submit-button { margin-top:16px; }
+            .footer { margin-top:20px; }
         }
         @media(max-width:420px) {
-            .login-side { padding-right:22px; padding-left:22px; }
+            .login-side { padding-right:20px; padding-left:20px; }
             .brand-mark { width:46px; height:46px; }
             .brand strong { font-size:24px; }
             .form-options { align-items:flex-start; }
+        }
+        @media(max-width:360px) {
+            .login-side { padding-right:16px; padding-left:16px; }
+            .brand-mark { width:42px; height:42px; }
+            .brand strong { font-size:22px; letter-spacing:-1px; }
+            .brand small { font-size:11px; }
+            .login-content h1 { font-size:29px; }
+            .remember { font-size:12px; }
         }
         @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
     </style>
