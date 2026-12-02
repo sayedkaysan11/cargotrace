@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#031633">
     <title>Sign in · CargoTrace</title>
     <style>
@@ -85,8 +85,13 @@
             .feature small { font-size:10px; }
         }
         @media(max-width:850px) {
-            body { display:block; overflow-x:hidden; }
-            .login-side { min-height:100svh; min-height:100dvh; padding:clamp(20px,4svh,34px) max(22px,calc((100vw - 440px)/2)) max(16px,env(safe-area-inset-bottom)); border:0; }
+            body { display:block; min-height:100svh; min-height:100dvh; overflow-x:hidden; }
+            .visual { position:fixed; z-index:0; inset:0; display:block; min-height:100svh; min-height:100dvh; }
+            .visual-photo { object-position:center; filter:brightness(.72) saturate(1.12); }
+            .visual::before { background:linear-gradient(180deg,#03163345 0%,#03163335 48%,#03163380 100%),linear-gradient(90deg,#03163335,#03163315 50%,#03163345); }
+            .visual-art { opacity:.28; }
+            .visual-copy,.feature-row { display:none; }
+            .login-side { min-height:100svh; min-height:100dvh; padding:clamp(20px,4svh,34px) max(22px,calc((100vw - 440px)/2)) max(16px,env(safe-area-inset-bottom)); border:0; background:radial-gradient(ellipse at 20% 0%,#0d3776c4 0,transparent 46%),linear-gradient(145deg,#041b40c7 0%,#02132fd6 68%,#03132dd9 100%); }
             .login-side > :not(.login-waves) { position:relative; }
             .brand { margin-top:0; }
             .brand-mark { width:52px; height:52px; }
@@ -124,16 +129,21 @@
             .footer { margin-top:12px; }
         }
         @media(max-width:850px) and (max-height:760px) {
-            .login-side { padding-top:18px; }
-            .brand-mark { width:44px; height:44px; }
-            .login-content { margin-top:18px; }
-            .login-content h1 { font-size:30px; }
-            .login-subtitle { margin-bottom:16px; }
-            .field > label { margin-bottom:4px; }
-            .input-wrap input { min-height:46px; }
-            .form-options { margin-top:9px; }
-            .submit-button { margin-top:16px; }
-            .footer { margin-top:20px; }
+            .login-side { padding-top:14px; }
+            .brand-mark { width:40px; height:40px; }
+            .brand { gap:9px; }
+            .brand strong { font-size:23px; }
+            .brand small { margin-top:3px; font-size:11px; }
+            .login-content { margin-top:14px; }
+            .login-content h1 { margin-bottom:5px; font-size:28px; }
+            .login-subtitle { margin-bottom:12px; font-size:13px; }
+            .login-content > .field + .field { margin-top:10px; }
+            .field > label { margin-bottom:3px; font-size:13px; }
+            .input-wrap input { min-height:44px; font-size:15px; }
+            .form-options { margin-top:7px; }
+            .remember { font-size:12px; }
+            .submit-button { min-height:48px; margin-top:12px; font-size:15px; }
+            .footer { margin-top:16px; font-size:12px; }
         }
         @media(max-width:420px) {
             .login-side { padding-right:20px; padding-left:20px; }
