@@ -6,7 +6,11 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/login');
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : response()->view('landing');
+})->name('home');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [WebAuthController::class, 'showLogin'])->name('login');
