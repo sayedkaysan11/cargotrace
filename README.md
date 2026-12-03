@@ -1,101 +1,144 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CargoTrace
+
+**Shipment visibility and logistics operations in one place.** CargoTrace brings shipment tracking, operational monitoring, delay insights, and logistics news into one Laravel application.
 
 <p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <img src="https://img.shields.io/badge/Laravel-12-FF2D20?logo=laravel&logoColor=white" alt="Laravel 12">
+  <img src="https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white" alt="PHP 8.2 or newer">
+  <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License">
 </p>
 
-## About Laravel
+## Overview
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+CargoTrace is a role-aware workspace for logistics teams and their customers. Operations staff can manage shipments and tracking events, while customers can follow shipments associated with their accounts. The dashboard combines shipment KPIs, map data, exception monitoring, analytics, and logistics news.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Features
 
-## CargoTrace News
+- **Shipment lifecycle:** create and update shipments, manage shipment items, and record milestone events.
+- **Live visibility:** shipment timelines, status tracking, route maps, and map-based dashboard data.
+- **Role-based access:** Admin, Operator, and Customer roles with shipment visibility policies.
+- **Operations dashboard:** shipment KPIs, exceptions, reports, analytics, and currency rates.
+- **Delay insights:** a logistic-regression model trained on delivered shipment history; predictions become available when there are at least 20 qualifying samples with both on-time and late outcomes.
+- **Logistics news:** scheduled RSS aggregation with deduplication, search, filtering, and optional news-provider APIs.
+- **Invoices:** shipment billing records and a simulated payment flow for demonstration purposes.
+- **API:** authenticated JSON endpoints secured with Laravel Sanctum.
 
-The News page imports linked headlines and metadata from BBC News, Al Jazeera,
-Google News searches (including Reuters and CNN coverage), gCaptain, Splash 247,
-and Logistics Viewpoints RSS feeds. Laravel's scheduler checks RSS feeds every
-two minutes, stores and deduplicates results, and the authenticated page supports
-server-filtered search, cursor-based infinite scrolling, and dynamic refresh.
-Reuters and CNN are currently reached through Google News search feeds, not
-through a claimed official publisher RSS endpoint.
+## Tech stack
 
-Optional GNews, NewsData.io, NewsAPI, and The Guardian Open Platform integrations
-are disabled by default. To enable one, obtain a key under that provider's
-current terms, set its `*_ENABLED=true` flag and API key in `.env`, then clear
-Laravel's config cache. API checks are rate-limited to at most once per hour by
-default; the scheduler's two-minute interval applies to RSS. Free/developer
-plans have different quotas and production/commercial-use restrictions; review
-plan details checked on 9 November 2026 include [GNews Free](https://gnews.io/pricing)
-at 100 requests/day (10 articles/request, delayed by 12 hours),
-[NewsData.io Free](https://newsdata.io/pricing) at 200 credits/day (12-hour
-delay), and [Guardian Developer](https://open-platform.theguardian.com/access/)
-at 500 calls/day (non-commercial). [NewsAPI Developer](https://newsapi.org/pricing)
-is restricted to development/testing and is not permitted in staging or
-production. These plans/terms can change; confirm current quotas and get any
-required commercial approval before enabling a provider in production.
-API keys are only used by backend sync jobs and are never exposed to the News
-page. Missing API keys do not affect RSS.
+| Area | Technology |
+| --- | --- |
+| Backend | PHP 8.2+, Laravel 12, Laravel Sanctum |
+| Frontend | Blade, Vite, Tailwind CSS 4, JavaScript |
+| Maps and visualization | Leaflet, Leaflet MarkerCluster, Three.js |
+| Database | SQLite by default; PostgreSQL supported for deployment |
+| Background work | Laravel Scheduler and database queue |
 
-Run `php artisan migrate` before starting the application. The local
-`composer run dev` command starts the web server, queue worker, Vite, and scheduler
-worker together. Pail is not included because it requires the `pcntl` PHP extension,
-which is unavailable in standard Windows PHP builds; local logs are written to
-`storage/logs`. In production, configure Laravel's scheduler to run
-`php artisan schedule:run` once per minute and keep a Laravel queue worker
-running for scheduled sync jobs. You can run `php artisan news:sync` for an
-immediate fetch and to see per-source failures.
+## Quick start
 
-Feeds and their terms can change. Google News RSS is restricted to personal,
-non-commercial use; commercial deployments must disable those feeds and use
-properly licensed publisher feeds or API plans. Publisher names, headline
-metadata, and original article links are retained; article content is not
-scraped for republication.
+### Requirements
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.2 or newer with the extensions required by Laravel
+- Composer
+- Node.js and npm
 
-## Learning Laravel
+### Install
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+```bash
+git clone https://github.com/sayedkaysan11/cargotrace.git
+cd cargotrace
+composer install
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Create your local environment file and application key:
 
-## Laravel Sponsors
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+The example environment uses SQLite. Ensure `database/database.sqlite` exists, then run migrations and build the frontend:
 
-### Premium Partners
+```bash
+php artisan migrate --seed
+npm install
+npm run build
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Start all local services (web server, queue listener, Vite, and scheduler):
+
+```bash
+composer run dev
+```
+
+Open the URL shown by Laravel, usually `http://localhost:8000`.
+
+> `php artisan migrate --seed` creates sample users, carriers, locations, and shipments. Every seeded account uses the password `password`; change these credentials before exposing a seeded environment.
+
+### Demo accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@cargotrace.test` | `password` |
+| Operator | `operator1@cargotrace.test` | `password` |
+| Customer | `customer1@example.test` | `password` |
+
+The seeder resets the password for seeded accounts each time it runs. Use these credentials only for local demonstrations.
+
+## API
+
+API routes are prefixed with `/api`. Register or log in to obtain a Sanctum token, then send it as a bearer token:
+
+```http
+Authorization: Bearer YOUR_TOKEN
+Accept: application/json
+```
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `POST` | `/api/register` | Public |
+| `POST` | `/api/login` | Public |
+| `GET` | `/api/user` | Authenticated |
+| `GET` | `/api/shipments` | Authenticated; results follow the caller's role |
+| `GET` | `/api/shipments/{shipment}` | Authenticated; policy checked |
+| `GET` | `/api/shipments/{shipment}/tracking` | Authenticated; policy checked |
+| `POST` | `/api/shipments` | Admin or Operator |
+| `POST` | `/api/shipments/{shipment}/tracking-events` | Admin or Operator |
+| `GET` | `/api/carriers`, `/api/locations` | Admin or Operator |
+
+Administrators can also manage carriers and locations and delete shipments. See [`routes/api.php`](routes/api.php) for the complete route and access definitions.
+
+## Logistics news configuration
+
+RSS ingestion works without API keys. In production, configure a scheduler to run `php artisan schedule:run` once per minute. RSS sources are checked every two minutes; enabled provider APIs are checked at most once per hour by default. Run a one-off sync with:
+
+```bash
+php artisan news:sync
+```
+
+Optional providers are disabled by default. Set the relevant enable flag and key in `.env`, then clear cached configuration:
+
+| Provider | Enable flag | API key |
+| --- | --- | --- |
+| GNews | `NEWS_GNEWS_ENABLED` | `NEWS_GNEWS_API_KEY` |
+| NewsData.io | `NEWSDATA_ENABLED` | `NEWSDATA_API_KEY` |
+| NewsAPI | `NEWSAPI_ENABLED` | `NEWSAPI_API_KEY` |
+| The Guardian | `GUARDIAN_ENABLED` | `GUARDIAN_API_KEY` |
+
+Review each provider's current quotas and license terms before using it. Google News RSS is intended for personal, non-commercial use; commercial deployments should use appropriately licensed sources. CargoTrace stores headlines, metadata, and links to original articles; it does not scrape article text for republication. Missing API keys do not affect RSS ingestion.
+
+## Deployment
+
+Deployment instructions for Railway, including app and scheduler services, are in [`RAILWAY_DEPLOY.md`](RAILWAY_DEPLOY.md).
 
 ## Contributing
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Issues and pull requests are welcome. Please describe the change and include steps to reproduce or review it. Run the project checks before submitting:
 
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+composer test
+npm run build
+```
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The Composer package currently declares the MIT License; see [`composer.json`](composer.json).
