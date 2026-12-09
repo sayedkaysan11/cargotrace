@@ -40,6 +40,49 @@ class WebAuthTest extends TestCase
             ->assertDontSee('Halaman placeholder');
     }
 
+    public function test_customer_can_register_and_is_logged_in_with_customer_role(): void
+    {
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee('Create your customer account');
+
+        $this->post('/register', [
+            'name' => 'New Customer',
+            'email' => 'customer@example.com',
+            'company_name' => 'Example Logistics',
+            'phone' => '+1 555 0100',
+            'password' => 'secure-password',
+            'password_confirmation' => 'secure-password',
+            'role' => UserRole::Admin->value,
+            'is_active' => false,
+        ])->assertRedirect('/dashboard');
+
+        $user = \App\Models\User::where('email', 'customer@example.com')->firstOrFail();
+        $this->assertSame(UserRole::Customer, $user->role);
+        $this->assertTrue($user->is_active);
+        $this->assertSame('Example Logistics', $user->company_name);
+        $this->assertAuthenticatedAs($user);
+        $this->assertTrue(password_verify('secure-password', $user->password));
+    }
+
+    public function test_customer_registration_validates_password_confirmation_and_unique_email(): void
+    {
+        $user = $this->makeUser(UserRole::Customer);
+
+        $this->from('/register')
+            ->post('/register', [
+                'name' => 'New Customer',
+                'email' => $user->email,
+                'password' => 'secure-password',
+                'password_confirmation' => 'not-the-same',
+            ])
+            ->assertRedirect('/register')
+            ->assertSessionHasErrors(['email', 'password']);
+
+        $this->assertDatabaseCount('users', 1);
+        $this->assertGuest();
+    }
+
     public function test_customer_dashboard_only_shows_their_own_shipments(): void
     {
         $customer = $this->makeUser(UserRole::Customer);

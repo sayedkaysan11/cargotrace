@@ -99,7 +99,7 @@
             <svg class="brand-mark" viewBox="0 0 64 70" fill="none" aria-hidden="true"><path d="M32 2 60 18v34L32 68 4 52V18L32 2Z" fill="#0877ff" stroke="#48c9ff" stroke-width="2.5"/><path d="m32 2 28 16-28 17L4 18 32 2Z" fill="#19aaf4"/><path d="M32 35v33M4 18v34l28 16m28-50v34L32 68M18 10l28 16v17L32 52 18 44V10Z" stroke="#dff7ff" stroke-width="2.5" stroke-linejoin="round"/></svg>
             <span><span class="brand-name">Cargo<span>Trace</span></span><span class="brand-caption">Global Shipment Visibility</span></span>
         </a>
-        <nav class="nav-links" aria-label="Main navigation"><a href="#platform">Platform</a><a href="#features">Features</a><a class="nav-cta" href="{{ route('login') }}">Sign in <span aria-hidden="true">→</span></a></nav>
+        <nav class="nav-links" aria-label="Main navigation"><a href="#platform">Platform</a><a href="#features">Features</a><a href="{{ route('register') }}">Create account</a><a class="nav-cta" href="{{ route('login') }}">Sign in <span aria-hidden="true">→</span></a></nav>
     </header>
 
     <main>
@@ -138,7 +138,7 @@
             </div>
         </section>
 
-        <section class="bottom-cta"><div><h2>Get a clearer view of your logistics.</h2><p>Sign in to continue to your CargoTrace workspace.</p></div><a class="button" href="{{ route('login') }}">Sign in to CargoTrace <span aria-hidden="true">→</span></a></section>
+        <section class="bottom-cta"><div><h2>Get a clearer view of your logistics.</h2><p>Create a customer account to track your shipments.</p></div><a class="button" href="{{ route('register') }}">Create customer account <span aria-hidden="true">→</span></a></section>
     </main>
     <footer><span>© {{ now()->year }} CargoTrace. All rights reserved.</span><span>Global Shipment Visibility</span></footer>
 </div>

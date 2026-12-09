@@ -54,6 +54,8 @@
         .submit-button:hover { transform:translateY(-1px); filter:brightness(1.08); box-shadow:0 15px 36px #0067ff58; }
         .submit-button:active { transform:translateY(1px); }
         .submit-button svg { width:21px; height:21px; }
+        .register-prompt { margin:18px 0 0; color:#aebfdd; font-size:13px; text-align:center; }
+        .register-prompt a { color:#70caff; font-weight:650; }
         .error { margin-top:6px; color:#ff9eaa; font-size:12px; }
         .login-flash { margin-bottom:15px; padding:11px 13px; border:1px solid #ff879344; border-radius:10px; background:#651c2b55; color:#ffd8dc; font-size:13px; }
         .footer { position:relative!important; bottom:auto; left:auto; flex:none; margin-top:20px; color:#8299bb; font-size:13px; }
@@ -208,6 +210,7 @@
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M10 16l4-4-4-4m4 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Sign In
         </button>
+        <p class="register-prompt">New to CargoTrace? <a href="{{ route('register') }}">Create a customer account</a></p>
     </form>
 
     <footer class="footer">© {{ now()->year }} CargoTrace. All rights reserved.</footer>

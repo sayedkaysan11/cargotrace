@@ -15,6 +15,8 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [WebAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [WebAuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::get('/register', [WebAuthController::class, 'showRegistration'])->name('register');
+    Route::post('/register', [WebAuthController::class, 'register'])->middleware('throttle:10,1');
 });
 
 Route::middleware('auth')->group(function () {
